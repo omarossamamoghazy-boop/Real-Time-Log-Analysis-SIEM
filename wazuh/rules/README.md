@@ -1,4 +1,4 @@
-# Custom SIEM rules (Project 3)
+# Custom SIEM rules (Project 9)
 
 | Rule ID | Level | Incident | MITRE | Trigger |
 |---|---|---|---|---|
