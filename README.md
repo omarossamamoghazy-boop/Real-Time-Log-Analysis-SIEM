@@ -1,4 +1,4 @@
-# Project 3 — Real-Time Log Analysis & Threat Detection with a SIEM
+# Project 9 — Real-Time Log Analysis & Threat Detection with a SIEM
 
 **Student:** Omar Osama Moghazi · **Instructor:** Abdelrahman Raslan · **Code:** SOC-WE-EV-2026
 
