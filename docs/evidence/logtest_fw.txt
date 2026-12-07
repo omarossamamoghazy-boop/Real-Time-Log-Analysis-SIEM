@@ -1,0 +1,24 @@
+$ printf 'Dec  6 19:25:41 edge-fw01 FW-DROP  IN=eth0 OUT=eth1 MAC=ba:8b SRC=10.10.10.66 DST=10.20.20.10 LEN=60 PROTO=TCP SPT=53078 DPT=21 SYN\n' | docker exec -i siem-lab-wazuh.manager-1 /var/ossec/bin/wazuh-logtest 2>&1 | grep -vE '^\s*$|Type one log|Session|wazuh-logtest:|press'
+Starting wazuh-logtest v4.12.0
+**Phase 1: Completed pre-decoding.
+	full event: 'Dec  6 19:25:41 edge-fw01 FW-DROP  IN=eth0 OUT=eth1 MAC=ba:8b SRC=10.10.10.66 DST=10.20.20.10 LEN=60 PROTO=TCP SPT=53078 DPT=21 SYN'
+	timestamp: 'Dec  6 19:25:41'
+	hostname: 'edge-fw01'
+**Phase 2: Completed decoding.
+	name: 'lab-fw'
+	dstip: '10.20.20.1'
+	dstport: '21'
+	protocol: 'TCP'
+	srcip: '10.10.10.66'
+	srcport: '53078'
+**Phase 3: Completed filtering (rules).
+	id: '100450'
+	level: '12'
+	description: 'CONNECTION FROM KNOWN-BAD IP (10.10.10.66) [threat-intel CDB list]'
+	groups: '['local', 'soc_diploma', 'threat_intel', 'attack']'
+	firedtimes: '1'
+	mail: 'True'
+	mitre.id: '['T1071']'
+	mitre.tactic: '['Command and Control']'
+	mitre.technique: '['Application Layer Protocol']'
+**Alert to be generated.

@@ -1,0 +1,125 @@
+<!--
+  ===========================================================================================
+  local_rules.xml  -  Custom SIEM detection rules (Project 3)
+  SOC Diploma - Real-Time Log Analysis & Threat Detection
+  Rule ID range 100200-100499 (local). Each rule carries its MITRE ATT&CK technique id.
+  Log sources: server (auth.log, nginx), router/firewall (nftables NFLOG, conntrack flow).
+  ===========================================================================================
+-->
+<group name="local,soc_diploma,">
+
+  <!-- =================================================================== brute force (T1110) -->
+  <rule id="100200" level="5">
+    <if_sid>5710,5716,5758,5760,5503</if_sid>
+    <description>SSH authentication failure on $(hostname) (candidate brute-force attempt)</description>
+    <mitre><id>T1110.001</id></mitre>
+    <group>authentication_failed,ssh,</group>
+  </rule>
+
+  <rule id="100210" level="10" frequency="8" timeframe="60">
+    <if_matched_sid>100200</if_matched_sid>
+    <same_source_ip />
+    <description>SSH BRUTE FORCE: 8+ failed logins from same source IP in 60s on $(hostname)</description>
+    <mitre><id>T1110.001</id></mitre>
+    <group>authentication_failures,ssh,attack,</group>
+  </rule>
+
+  <rule id="100211" level="12">
+    <if_sid>5715</if_sid>
+    <if_matched_sid>100210</if_matched_sid>
+    <same_source_ip />
+    <description>SSH BRUTE FORCE SUCCEEDED: successful login after a brute-force burst from $(srcip)</description>
+    <mitre><id>T1110.001</id><id>T1078</id></mitre>
+    <group>authentication_success,ssh,attack,compromise,kill_chain_stage,</group>
+  </rule>
+
+  <!-- =================================================================== port scan (T1046) -->
+  <!-- edge-fw01 nftables NFLOG lines (ulogd) are decoded by the custom "lab-fw" decoder,
+       which extracts action / srcip / dstip / dstport. -->
+  <rule id="100300" level="3">
+    <decoded_as>lab-fw</decoded_as>
+    <match>FW-DROP</match>
+    <description>Firewall dropped packet from $(srcip) to $(dstip):$(dstport)</description>
+    <mitre><id>T1046</id></mitre>
+    <group>firewall,</group>
+  </rule>
+
+  <rule id="100310" level="10" frequency="15" timeframe="30">
+    <if_matched_sid>100300</if_matched_sid>
+    <same_source_ip />
+    <description>PORT SCAN: 15+ firewall drops from $(srcip) in 30s (horizontal/vertical scan)</description>
+    <mitre><id>T1046</id><id>T1595.001</id></mitre>
+    <group>recon,firewall,attack,kill_chain_stage,</group>
+  </rule>
+
+  <!-- =================================================================== DoS burst (T1498) -->
+  <rule id="100301" level="3">
+    <decoded_as>lab-fw</decoded_as>
+    <match>FW-ACCEPT</match>
+    <dstport>80</dstport>
+    <description>New inbound HTTP connection from $(srcip) accepted by firewall</description>
+    <group>firewall,</group>
+  </rule>
+
+  <rule id="100320" level="12" frequency="60" timeframe="20">
+    <if_matched_sid>100301</if_matched_sid>
+    <same_source_ip />
+    <description>POSSIBLE DoS / FLOOD: 60+ new HTTP connections from $(srcip) in 20s</description>
+    <mitre><id>T1498.001</id></mitre>
+    <group>dos,firewall,attack,kill_chain_stage,</group>
+  </rule>
+
+  <!-- =================================================================== web attack (T1190) -->
+  <rule id="100400" level="6">
+    <if_sid>31101,31103,31104,31105,31106,31108,31151,31152,31153,31161,31163,31164,31165</if_sid>
+    <description>Web attack signature on srv-web01: $(url)</description>
+    <mitre><id>T1190</id></mitre>
+    <group>web,attack,accesslog,</group>
+  </rule>
+
+  <rule id="100401" level="8">
+    <if_sid>31100,31108</if_sid>
+    <url type="pcre2">(?i)(\.\./|/etc/passwd|\.env|/admin/config|union\s+select|'\s+or\s+'1'='1|sqlmap|/uploads/.*\.php)</url>
+    <description>Targeted web attack (traversal/SQLi/webshell/scanner) from $(srcip) to $(url)</description>
+    <mitre><id>T1190</id><id>T1595.002</id></mitre>
+    <group>web,attack,accesslog,</group>
+  </rule>
+
+  <rule id="100410" level="11" frequency="6" timeframe="60">
+    <if_matched_sid>100401</if_matched_sid>
+    <same_source_ip />
+    <description>WEB APPLICATION ATTACK: 6+ malicious HTTP requests from $(srcip) in 60s</description>
+    <mitre><id>T1190</id></mitre>
+    <group>web,attack,accesslog,kill_chain_stage,</group>
+  </rule>
+
+  <!-- =================================================================== malware / FIM (T1105) -->
+  <rule id="100420" level="12">
+    <if_group>syscheck</if_group>
+    <field name="file" type="pcre2">(?i)/tmp/downloads/.*\.(exe|scr|js|vbs|pdf\.exe)$|/var/www/html/uploads/.*\.(php|phtml|jsp)$</field>
+    <description>MALWARE DELIVERY: suspicious file created in monitored directory: $(file)</description>
+    <mitre><id>T1105</id><id>T1505.003</id></mitre>
+    <group>syscheck,malware,attack,</group>
+  </rule>
+
+  <!-- =================================================================== threat-intel match -->
+  <!-- perimeter threat-intel: any firewall event whose source IP is on the bad-IP CDB list -->
+  <rule id="100450" level="12">
+    <if_sid>100300,100301</if_sid>
+    <list field="srcip" lookup="address_match_key">etc/lists/suspicious-ips</list>
+    <description>CONNECTION FROM KNOWN-BAD IP ($(srcip)) [threat-intel CDB list]</description>
+    <mitre><id>T1071</id></mitre>
+    <group>threat_intel,attack,</group>
+  </rule>
+
+  <!-- =================================================================== multi-stage correlation -->
+  <!-- recon (scan) then access from the SAME source => escalated "attack kill-chain" alert -->
+  <rule id="100460" level="13" frequency="3" timeframe="900">
+    <if_matched_group>kill_chain_stage</if_matched_group>
+    <same_source_ip />
+    <description>ATTACK KILL-CHAIN: 3+ distinct attack stages (recon/exploit/DoS/compromise) from $(srcip) in 15 min</description>
+    <mitre><id>T1595</id><id>T1190</id><id>T1078</id></mitre>
+    <group>correlation,attack,</group>
+  </rule>
+
+</group>

@@ -1,0 +1,24 @@
+$ cd /d/SOC-Projects/_work/P3 && python - evidence/alerts_phaseA_behavioral.json <<'PY'
+import json,sys
+for line in open(sys.argv[1],encoding='utf-8',errors='ignore'):
+    line=line.strip()
+    if not line: continue
+    try: a=json.loads(line)
+    except: continue
+    r=a.get('rule',{})
+    if r.get('id') in ('100460','100211','100420'):
+        print(f"[L{r['level']}] rule {r['id']}  {r['description']}")
+        print('        MITRE:', ','.join(r.get('mitre',{}).get('id',[])))
+PY
+[L13] rule 100460  ATTACK KILL-CHAIN: 3+ distinct attack stages (recon/exploit/DoS/compromise) from 10.10.10.66 in 15 min
+        MITRE: T1595,T1190,T1078
+[L13] rule 100460  ATTACK KILL-CHAIN: 3+ distinct attack stages (recon/exploit/DoS/compromise) from 10.10.10.66 in 15 min
+        MITRE: T1595,T1190,T1078
+[L13] rule 100460  ATTACK KILL-CHAIN: 3+ distinct attack stages (recon/exploit/DoS/compromise) from 10.10.10.66 in 15 min
+        MITRE: T1595,T1190,T1078
+[L12] rule 100420  MALWARE DELIVERY: suspicious file created in monitored directory: /tmp/downloads/invoice_2024.pdf.exe
+        MITRE: T1105,T1505.003
+[L12] rule 100420  MALWARE DELIVERY: suspicious file created in monitored directory: /var/www/html/uploads/shell.php
+        MITRE: T1105,T1505.003
+[L12] rule 100211  SSH BRUTE FORCE SUCCEEDED: successful login after a brute-force burst from 10.10.10.66
+        MITRE: T1110.001,T1078

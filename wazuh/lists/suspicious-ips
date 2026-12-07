@@ -1,0 +1,4 @@
+10.10.10.66:attacker-ip-ingested-from-misp-feed
+45.137.21.9:known-c2-threatintel
+185.220.101.1:tor-exit-abuse
+203.0.113.66:zeus-c2-from-misp-feed

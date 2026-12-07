@@ -1,0 +1,10 @@
+  <!-- appended to the agent ossec.conf by start.sh -->
+  <ossec_config>
+    <localfile><log_format>syslog</log_format><location>/var/log/auth.log</location></localfile>
+    <localfile><log_format>apache</log_format><location>/var/log/nginx/access.log</location></localfile>
+    <localfile><log_format>apache</log_format><location>/var/log/nginx/error.log</location></localfile>
+    <syscheck>
+      <directories realtime="yes" check_all="yes">/var/www/html/uploads,/tmp/downloads</directories>
+      <directories realtime="yes" check_all="yes" report_changes="no">/etc/passwd,/etc/shadow,/etc/sudoers</directories>
+    </syscheck>
+  </ossec_config>
