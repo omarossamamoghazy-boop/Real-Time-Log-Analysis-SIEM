@@ -4,7 +4,7 @@
 **Instructor:** Abdelrahman Raslan  
 **Code:** SOC-WE-EV-2026
 
-**Project:** SOC Diploma — Project 3
+**Project:** SOC Diploma — Project 9
 **Environment:** Isolated Docker lab
 **SIEM:** Wazuh 4.12 (documented substitute for IBM QRadar) · 
 **Classification:** Training / detection-engineering
